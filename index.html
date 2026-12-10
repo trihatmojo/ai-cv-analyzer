@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ATS CV & Keyword Gap Analyzer</title>
+<style>
+  :root { --bg:#090d16; --card:#121929; --card2:#172136; --border:#23314d; --text:#eaf1fb; --muted:#8ea0bc; --accent:#38bdf8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:Inter,system-ui,-apple-system,sans-serif; }
+  body { background:var(--bg); color:var(--text); min-height:100vh; padding:28px 20px 60px; line-height:1.55; }
+  .wrap { max-width:1120px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:26px; }
+  h1 { font-size:1.7rem; letter-spacing:-0.025em; }
+  .sub { color:var(--muted); font-size:.92rem; margin-top:4px; }
+  .btn-row { display:flex; flex-wrap:wrap; gap:10px; }
+  button { cursor:pointer; border:1px solid var(--border); background:var(--card2); color:var(--text); padding:9px 15px; border-radius:10px; font-size:.86rem; font-weight:600; transition:.18s ease; }
+  button:hover { border-color:var(--accent); transform:translateY(-1px); }
+  button.primary { background:linear-gradient(135deg,#0284c7,#2563eb); border-color:transparent; color:#fff; }
+  button.primary:hover { filter:brightness(1.1); }
+  .grid-in { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px; }
+  @media (max-width:820px){ .grid-in { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+  label { display:block; font-size:.82rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); margin-bottom:8px; }
+  textarea { width:100%; min-height:220px; resize:vertical; background:#0b1120; color:var(--text); border:1px solid var(--border); border-radius:12px; padding:12px 14px; font-size:.88rem; line-height:1.5; outline:none; }
+  textarea:focus { border-color:var(--accent); }
+  .results { display:none; margin-top:24px; }
+  .results.show { display:block; }
+  .score-grid { display:grid; grid-template-columns:1.1fr repeat(4,1fr); gap:14px; margin-bottom:18px; }
+  @media (max-width:900px){ .score-grid { grid-template-columns:repeat(2,1fr); } }
+  .metric-val { font-size:1.85rem; font-weight:800; margin:4px 0; }
+  .metric-lbl { font-size:.76rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .bar { height:7px; background:#0b1120; border-radius:99px; overflow:hidden; margin-top:8px; }
+  .bar > span { display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .4s ease; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px; }
+  @media (max-width:820px){ .two { grid-template-columns:1fr; } }
+  h2 { font-size:1rem; margin-bottom:12px; color:var(--text); }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; }
+  .pill { padding:4px 10px; border-radius:999px; font-size:.78rem; font-weight:600; }
+  .pill.ok { background:rgba(34,197,94,.14); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+  .pill.miss { background:rgba(245,158,11,.14); color:#fbbf24; border:1px solid rgba(245,158,11,.3); }
+  .checklist { list-style:none; display:flex; flex-direction:column; gap:10px; }
+  .checklist li { background:var(--card2); border:1px solid var(--border); border-radius:11px; padding:11px 14px; font-size:.88rem; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:6px; margin-right:8px; }
+  .tag.pass { background:rgba(34,197,94,.15); color:#4ade80; }
+  .tag.warn { background:rgba(245,158,11,.15); color:#fbbf24; }
+  .tag.fix { background:rgba(239,68,68,.15); color:#f87171; }
+  footer { margin-top:34px; text-align:center; color:var(--muted); font-size:.82rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ATS CV &amp; Keyword Gap Analyzer</h1>
+      <div class="sub">100% Client-Side Resume Audit · Keyword Matching · Quantified Impact &amp; Action-Verb Scoring</div>
+    </div>
+    <div class="btn-row">
+      <button id="demoBtn">Load Sample AI Engineer CV</button>
+      <button id="clearBtn">Clear</button>
+      <button class="primary" id="analyzeBtn">Analyze CV</button>
+    </div>
+  </header>
+
+  <section class="grid-in">
+    <div class="card">
+      <label for="cvInput">Your Resume / CV Text</label>
+      <textarea id="cvInput" placeholder="Paste your CV text here (Summary, Projects, Experience, Skills, Education)..."></textarea>
+    </div>
+    <div class="card">
+      <label for="jdInput">Target Job Description (JD)</label>
+      <textarea id="jdInput" placeholder="Paste the target job description here to detect matched &amp; missing keywords..."></textarea>
+    </div>
+  </section>
+
+  <section class="results" id="results">
+    <div class="score-grid">
+      <div class="card">
+        <div class="metric-lbl">Overall ATS Score</div>
+        <div class="metric-val" id="overallScore">0/100</div>
+        <div class="bar"><span id="overallBar" style="width:0%"></span></div>
+      </div>
+      <div class="card">
+        <div class="metric-lbl">Keyword Match</div>
+        <div class="metric-val" id="kwScore">0%</div>
+        <div class="bar"><span id="kwBar" style="width:0%"></span></div>
+      </div>
+      <div class="card">
+        <div class="metric-lbl">Impact &amp; Metrics</div>
+        <div class="metric-val" id="impactScore">0%</div>
+        <div class="bar"><span id="impactBar" style="width:0%"></span></div>
+      </div>
+      <div class="card">
+        <div class="metric-lbl">Structure</div>
+        <div class="metric-val" id="structScore">0%</div>
+        <div class="bar"><span id="structBar" style="width:0%"></span></div>
+      </div>
+      <div class="card">
+        <div class="metric-lbl">Clarity &amp; Length</div>
+        <div class="metric-val" id="clarityScore">0%</div>
+        <div class="bar"><span id="clarityBar" style="width:0%"></span></div>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h2>Matched Keywords</h2>
+        <div class="pills" id="matchedPills"></div>
+      </div>
+      <div class="card">
+        <h2>Missing Keywords (Add to CV)</h2>
+        <div class="pills" id="missingPills"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+        <h2 style="margin:0;">Actionable Recruiter Feedback</h2>
+        <button id="exportBtn">Export Report (.md)</button>
+      </div>
+      <ul class="checklist" id="feedbackList"></ul>
+    </div>
+  </section>
+
+  <footer>Built by Trihatmojo · Zero data leaves your browser · Open-source portfolio project</footer>
+</div>
+
+<script>
+const STOPWORDS = new Set([
+  'the','and','for','with','that','this','from','have','will','your','you','are','our','about','into','using','work','team','role','experience','years','strong','ability','skills','good','must','plus','including','build','building','develop','developing','software','engineer','developer','looking','join','help','make','more','than','their','they','been','also','such','over','across','within','other','should','would','could','what','when','where','which','while','yang','dan','untuk','dengan','dari','pada','atau','dalam','akan','bisa','dapat','kami','anda'
+]);
+const ACTION_VERBS = ['built','architected','designed','developed','deployed','automated','optimized','reduced','increased','improved','implemented','integrated','created','launched','led','engineered','scaled','resolved','streamlined','maintained'];
+const SAMPLE_CV = `TRIHATMOJO
+GitHub: https://github.com/trihatmojo | Tangerang, Indonesia
+
+SUMMARY
+Builder focused on AI Agentic Workflows, LLM API integrations, and resilient Node.js backend automation.
+
+PROJECTS
+WA-Gemini Autonomous AI Agent (Node.js, Express, Gemini API, Baileys)
+- Architected a 24/7 autonomous WhatsApp AI Agent supporting 7 function-calling tools and 4 specialist modes.
+- Implemented automatic multi-model fallback and 25s timeout protection, reducing failed replies by 90% during upstream 503 traffic spikes.
+- Built a real-time Web Mission Control Dashboard with live telemetry, task tracking, and proactive daily briefings.
+- Deployed continuously on Render cloud with automated /health monitoring and 99% uptime.
+
+SKILLS
+JavaScript (ES Modules), Node.js, Express.js, REST API, Google Gemini API, Function Calling, Multimodal AI, HTML/CSS, Git, GitHub, Render Cloud.
+
+EDUCATION
+Self-directed Computer Science & AI Engineering Portfolio (2025 - Present)`;
+
+const SAMPLE_JD = `Junior AI & Automation Engineer
+We are looking for a builder passionate about LLM applications, AI Agents, and full-stack JavaScript.
+Responsibilities:
+- Design and deploy AI agents using Node.js, JavaScript, TypeScript, and REST APIs.
+- Implement function calling, multimodal processing, prompt engineering, and fallback error handling.
+- Build lightweight web dashboards (HTML, CSS, React) to monitor automation workflows and telemetry.
+- Maintain clean Git and GitHub documentation, unit tests, and cloud deployment pipelines (Render, Docker, CI/CD).`;
+
+let lastReportMarkdown = '';
+
+function extractKeywords(text) {
+  const words = (text.toLowerCase().match(/[a-z0-9+#./-]{2,}/g) || [])
+    .map(w => w.replace(/^[./-]+|[./-]+$/g, ''))
+    .filter(w => w.length >= 2 && !STOPWORDS.has(w) && !/^\d+$/.test(w));
+  const freq = new Map();
+  for (const w of words) freq.set(w, (freq.get(w) || 0) + 1);
+  return [...freq.entries()].sort((a,b) => b[1] - a[1]).slice(0, 28).map(([w]) => w);
+}
+
+function analyze() {
+  const cv = document.getElementById('cvInput').value.trim();
+  const jd = document.getElementById('jdInput').value.trim();
+  if (!cv) { alert('Please paste your CV text first (or click "Load Sample AI Engineer CV").'); return; }
+
+  const cvLower = cv.toLowerCase();
+  const words = cv.split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+
+  const jdKeywords = jd ? extractKeywords(jd) : ['javascript','node.js','git','github','api','html','css','ai','cloud','testing'];
+  const matched = jdKeywords.filter(k => cvLower.includes(k));
+  const missing = jdKeywords.filter(k => !cvLower.includes(k));
+  const kwScore = jdKeywords.length ? Math.round((matched.length / jdKeywords.length) * 100) : 70;
+
+  const metricMatches = cv.match(/(\d+%|\d+x|\$\d+|rp\s?\d+|\d+\s?(ms|s|sec|min|hours|users|tools|modes|projects))/gi) || [];
+  const verbHits = ACTION_VERBS.filter(v => new RegExp('\\b' + v + '\\b', 'i').test(cv));
+  const impactScore = Math.min(100, Math.round(Math.min(55, metricMatches.length * 14) + Math.min(45, verbHits.length * 9)));
+
+  const sections = [
+    { name: 'Contact / Profile Links', ok: /(@|github|portfolio)/i.test(cv) },
+    { name: 'Summary / Profile', ok: /(summary|profile|about|ringkasan)/i.test(cv) },
+    { name: 'Projects / Experience', ok: /(projects?|experience|pengalaman|proyek)/i.test(cv) },
+    { name: 'Technical Skills', ok: /(skills?|keahlian|tech stack)/i.test(cv) },
+    { name: 'Education / Certifications', ok: /(education|pendidikan|university|school|bootcamp|self-directed)/i.test(cv) }
+  ];
+  const structScore = Math.round((sections.filter(s => s.ok).length / sections.length) * 100);
+
+  const bulletCount = (cv.match(/(^|\n)\s*[-•*]\s+/g) || []).length;
+  let clarityScore = 100;
+  if (wordCount < 120) clarityScore -= 35;
+  else if (wordCount > 850) clarityScore -= 25;
+  if (bulletCount < 3) clarityScore -= 25;
+  clarityScore = Math.max(20, clarityScore);
+
+  const overall = Math.round(kwScore * 0.35 + impactScore * 0.25 + structScore * 0.25 + clarityScore * 0.15);
+
+  const setMetric = (id, barId, val, suffix) => {
+    document.getElementById(id).textContent = val + suffix;
+    document.getElementById(barId).style.width = val + '%';
+  };
+  setMetric('overallScore', 'overallBar', overall, '/100');
+  setMetric('kwScore', 'kwBar', kwScore, '%');
+  setMetric('impactScore', 'impactBar', impactScore, '%');
+  setMetric('structScore', 'structBar', structScore, '%');
+  setMetric('clarityScore', 'clarityBar', clarityScore, '%');
+
+  document.getElementById('matchedPills').innerHTML = matched.length
+    ? matched.map(k => `<span class="pill ok">${k}</span>`).join('')
+    : '<span class="sub">No matched keywords yet.</span>';
+  document.getElementById('missingPills').innerHTML = missing.length
+    ? missing.map(k => `<span class="pill miss">${k}</span>`).join('')
+    : '<span class="pill ok">All top JD keywords covered!</span>';
+
+  const feedback = [];
+  sections.forEach(s => {
+    feedback.push(s.ok
+      ? { level: 'pass', text: `Section detected: ${s.name}.` }
+      : { level: 'fix', text: `Missing section: add a clear "${s.name}" block so ATS parsers classify your profile accurately.` }
+    );
+  });
+  feedback.push(metricMatches.length >= 3
+    ? { level: 'pass', text: `Strong quantified impact: found ${metricMatches.length} measurable metrics (${metricMatches.slice(0,4).join(', ')}).` }
+    : { level: 'warn', text: `Add more numbers/outcomes (found ${metricMatches.length}). Example: "Reduced API failures by 85%" or "Automated 5 daily tasks".` }
+  );
+  feedback.push(verbHits.length >= 4
+    ? { level: 'pass', text: `Good action verbs detected (${verbHits.slice(0,6).join(', ')}).` }
+    : { level: 'warn', text: `Start project bullets with stronger action verbs (e.g., Architected, Automated, Optimized, Deployed).` }
+  );
+  if (missing.length > 0) {
+    feedback.push({ level: 'warn', text: `Consider weaving these missing JD keywords naturally into your Skills or Projects: ${missing.slice(0,8).join(', ')}.` });
+  }
+  feedback.push({ level: wordCount >= 120 && wordCount <= 850 ? 'pass' : 'warn', text: `Word count: ${wordCount} words with ${bulletCount} bullet points (ideal concise resume: 250–700 words).` });
+
+  document.getElementById('feedbackList').innerHTML = feedback
+    .map(f => `<li><span class="tag ${f.level}">${f.level.toUpperCase()}</span>${f.text}</li>`)
+    .join('');
+
+  lastReportMarkdown = `# ATS CV Audit Report\n\n- **Overall Score:** ${overall}/100\n- **Keyword Match:** ${kwScore}%\n- **Impact & Metrics:** ${impactScore}%\n- **Structure:** ${structScore}%\n- **Clarity & Length:** ${clarityScore}%\n\n## Matched Keywords\n${matched.join(', ') || 'None'}\n\n## Missing Keywords\n${missing.join(', ') || 'None'}\n\n## Feedback\n${feedback.map(f => `- [${f.level.toUpperCase()}] ${f.text}`).join('\n')}\n`;
+
+  document.getElementById('results').classList.add('show');
+}
+
+document.getElementById('demoBtn').onclick = () => {
+  document.getElementById('cvInput').value = SAMPLE_CV;
+  document.getElementById('jdInput').value = SAMPLE_JD;
+  analyze();
+};
+document.getElementById('clearBtn').onclick = () => {
+  document.getElementById('cvInput').value = '';
+  document.getElementById('jdInput').value = '';
+  document.getElementById('results').classList.remove('show');
+};
+document.getElementById('analyzeBtn').onclick = analyze;
+document.getElementById('exportBtn').onclick = () => {
+  if (!lastReportMarkdown) return;
+  const blob = new Blob([lastReportMarkdown], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ats-cv-audit-report.md';
+  a.click();
+};
+</script>
+</body>
+</html>
